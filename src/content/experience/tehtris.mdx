@@ -53,7 +53,7 @@ import StackGroups from '../../components/content/StackGroups.astro';
 
 **Decision.** Going further, and removing those files, needed permissions on the platform's custom OS that our team didn't have. Rather than wait for France to wake up, I called the CTO directly and walked him through what we had seen. On the call, we confirmed the server had run out of inodes and traced it together to a recent backend change: scheduled internal API calls were now writing a new log file on every call. He cleared the files and the service came back. R&D fixed the change afterwards.
 
-**Follow-up.** I added inode-usage alerts to our Grafana monitoring on all servers, along with some cleanup, so this kind of failure is caught early. The alert has since flagged other issues before they became incidents.
+**Follow-up.** I added inode-usage alerts to our Grafana monitoring on all servers, so this kind of failure is caught early. The alert has since flagged other issues before they became incidents.
 
 ## Stack
 
