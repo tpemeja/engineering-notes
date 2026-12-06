@@ -10,6 +10,13 @@ export interface ReadingListEntry {
 
 export const readingList: ReadingListEntry[] = [
   {
+    title: 'System Design Interview',
+    author: 'Alex Xu',
+    status: 'reading',
+    dateAdded: '2026-12-06',
+    tags: ['System Design', 'Interviews'],
+  },
+  {
     title: 'The DevOps Handbook',
     author: 'Gene Kim, Patrick Debois, John Willis, Jez Humble',
     status: 'reading',
