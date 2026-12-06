@@ -14,7 +14,7 @@ export const readingList: ReadingListEntry[] = [
     author: 'Alex Xu',
     status: 'reading',
     dateAdded: '2026-12-06',
-    tags: ['System Design', 'Interviews'],
+    tags: ['System Design'],
   },
   {
     title: 'The DevOps Handbook',
