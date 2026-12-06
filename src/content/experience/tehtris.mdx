@@ -49,11 +49,11 @@ import StackGroups from '../../components/content/StackGroups.astro';
 
 **Context.** In Tokyo, our team of three was the company's first line during APAC hours, outside the working hours of engineering in France and Canada. When something broke, I usually made the call: fix it ourselves, escalate to engineering, or call the CTO directly.
 
-**One incident.** A backend change shipped by R&D broke some scheduled API calls that ran about every minute, and each call now wrote its own log file. The files were tiny, so disk space looked fine, but there were so many that the server ran out of inodes and the disk switched to read-only. Inode usage wasn't monitored, so nothing had warned us.
+**One incident.** One morning in Tokyo, with France asleep and Canada offline, an alert we had set up fired: a customer platform server's disk had switched to read-only, and its web frontend was unreachable. Disk space looked fine, but a flood of tiny files was being created. Inode usage wasn't monitored, so nothing had warned us earlier.
 
-**Decision.** Before escalating, I traced the problem to its origin: the read-only disk, the inode exhaustion, the flood of small log files, and the API change behind them. Fixing it needed permissions our team didn't have, so I called the CTO directly with the diagnosis in hand, and we fixed it together.
+**Decision.** Going further, and removing those files, needed permissions on the platform's custom OS that our team didn't have. Rather than wait for France to wake up, I called the CTO directly and walked him through what we had seen. On the call, we confirmed the server had run out of inodes and traced it together to a recent backend change: scheduled internal API calls were now writing a new log file on every call. He cleared the files and the service came back. R&D fixed the change afterwards.
 
-**Follow-up.** I added inode usage to our internal monitoring, so the same failure is detected early next time.
+**Follow-up.** I added inode-usage alerts to our Grafana monitoring on all servers, along with some cleanup, so this kind of failure is caught early. The alert has since flagged other issues before they became incidents.
 
 ## Stack
 
