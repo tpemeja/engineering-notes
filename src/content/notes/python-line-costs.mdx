@@ -236,6 +236,13 @@ character at every size. When `s` is a local variable and nothing else points
 at it, CPython grows the string in place instead of copying it. `s = s + c`
 gets the same treatment.
 
+The first point is higher on both lines for another reason. Each point times
+one whole call and divides by n, and the call itself costs about 110 to 140 ns
+before the first character: calling the function, making the empty string or
+list, starting the loop. At 10 characters that adds more than 10 ns to each
+one, at 100 about 1 ns. The same thing lifts the first point of the two charts
+below.
+
 The trick goes away easily. With a second name on the string (`t = s` in the
 loop), with a global, or with an attribute like `self.s += c`, each `+=`
 really copies, and at 100,000 characters it is 45 to 70 times slower per
