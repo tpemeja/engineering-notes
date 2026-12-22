@@ -227,30 +227,20 @@ With 100,000 numbers, the limit, my version ran for 2 minutes. The fix takes
   caption="Time per character to build a string of n characters, one character at a time."
 />
 
-The usual rule: strings never change, so `s += c` copies the whole string
-each time and a loop of them is O(n²). Collect the parts in a list and
-`"".join()` them once.
+The usual rule: strings can't change, so `s += c` copies the whole string
+every time, and a loop of them is O(n²). Use a list and `"".join()` instead.
 
-In CPython, building a string with `+=` stays linear: 30 to 50 ns per
-character at every size. When `s` is a local variable and nothing else points
-at it, CPython grows the string in place instead of copying it. `s = s + c`
-gets the same treatment.
+CPython does better. When `s` is a local variable and nothing else uses it,
+CPython adds the character in place, with no copy. So `+=` stays at 30 to 50
+ns per character, whatever the size.
 
-The first point is higher on both lines for another reason. Each point times
-one whole call and divides by n, and the call itself costs about 110 to 140 ns
-before the first character: calling the function, making the empty string or
-list, starting the loop. At 10 characters that adds more than 10 ns to each
-one, at 100 about 1 ns. The same thing lifts the first point of the two charts
-below.
+The first point is higher only because the call itself takes about 120 ns,
+shared by just 10 characters. The charts below have the same bump.
 
-The trick goes away easily. With a second name on the string (`t = s` in the
-loop), with a global, or with an attribute like `self.s += c`, each `+=`
-really copies, and at 100,000 characters it is 45 to 70 times slower per
-character. PEP 8 also says not to count on it, since other Pythons don't
-have it.
-
-`join` is still about twice as fast and depends on none of this, so I keep
-using it.
+The trick only works in that case. With a global, an attribute like `self.s`,
+or a second name on the string (`t = s`), each `+=` copies again, 45 to 70
+times slower at 100,000 characters. `join` is still twice as fast and works
+the same in every Python, so I keep using it.
 
 ### `sorted()` on sorted data is linear
 
