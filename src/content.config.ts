@@ -13,6 +13,7 @@ export const NOTE_CATEGORIES = [
   'MCP',
   'APIs',
   'Algorithms',
+  'Python',
 ] as const;
 
 export const PROJECT_CATEGORIES = [

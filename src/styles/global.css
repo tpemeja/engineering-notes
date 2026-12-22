@@ -20,6 +20,11 @@
   --color-status-completed: #1d4ed8;
   --color-status-draft: #6b7280;
   --color-status-evergreen: #15803d;
+
+  /* Cost of a line of code: stays flat, grows slowly, grows with the data. */
+  --color-cost-fast: #15803d;
+  --color-cost-mid: #b45309;
+  --color-cost-slow: #b91c1c;
 }
 
 :root.dark {
@@ -36,6 +41,10 @@
   --color-status-completed: #60a5fa;
   --color-status-draft: #9199a8;
   --color-status-evergreen: #4ade80;
+
+  --color-cost-fast: #4ade80;
+  --color-cost-mid: #fbbf24;
+  --color-cost-slow: #fb7185;
 }
 
 @layer base {
