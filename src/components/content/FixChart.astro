@@ -1,0 +1,35 @@
+---
+// A version I wrote against its fix, for one LeetCode problem, from
+// src/data/slow-lines.json (scripts/bench/my_slow_lines.py).
+import data from '../../data/slow-lines.json';
+import CostChart from './CostChart.astro';
+
+interface Props {
+  id: keyof typeof data.cases;
+  xLabel: string;
+  beforeTag?: string;
+  afterTag?: string;
+  caption?: string;
+}
+
+const { id, xLabel, beforeTag, afterTag, caption } = Astro.props;
+const c = data.cases[id];
+
+const source = {
+  sizes: c.sizes,
+  series: {
+    before: { label: 'my version', points: c.before },
+    after: { label: 'the fix', points: c.after },
+  },
+};
+---
+
+<CostChart
+  source={source}
+  xLabel={xLabel}
+  caption={caption}
+  series={[
+    { id: 'before', cost: 'slow', tag: beforeTag },
+    { id: 'after', cost: 'fast', tag: afterTag },
+  ]}
+/>

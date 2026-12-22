@@ -1,0 +1,302 @@
+---
+title: 'What a line of Python costs, measured'
+summary: 'Timings for the lines that quietly scan, copy or rebuild, from 10 to a million items, and four versions I wrote that had one of them inside a loop.'
+category: 'Python'
+tags: ['Python', 'Performance', 'Algorithms']
+lastUpdated: 2026-12-22
+status: evergreen
+relatedNotes: []
+---
+
+import CostChart from '../../components/content/CostChart.astro';
+import FixChart from '../../components/content/FixChart.astro';
+
+These are things I ran into while solving LeetCode problems in Python. Most
+of the time the idea was fine, and one line inside the loop did far more work
+than it looked like: a check that reads a whole list, a slice that copies, or
+something rebuilt at every step.
+
+I timed the common cases from 10 to a million items. When a section comes
+from a problem I solved, it also times my version against the fix, at the
+input limits of that problem. Everything ran on Python 3.14 on an Apple M1
+laptop.
+
+The charts use log scales on both axes, so each step to the right is 10 times
+more data. A flat line costs the same at any size. A line that climbs one step
+for each step to the right grows with n.
+
+## Checking if it is there
+
+<CostChart
+  series={[
+    { id: 'in_list', cost: 'slow', tag: 'O(n)' },
+    { id: 'in_range', cost: 'fast', tag: 'O(1)', dashed: true },
+    { id: 'in_set', cost: 'fast', tag: 'O(1)' },
+  ]}
+  caption="Time to check one value that is not there."
+/>
+
+`x in a_list` compares `x` with every item until it finds it. A missing value
+in a million items costs about 8 ms. A set hashes `x` and looks in one place,
+about 20 ns at any size.
+
+`x in range(n)` does not scan either. For integers, `range` checks that `x` is
+between start and stop and on the step. That takes about 55 ns, slower than a
+set, but it never grows.
+
+[3Sum](https://leetcode.com/problems/3sum/) asks for every group of three
+numbers that adds up to 0, with no group listed twice. A version I wrote
+sorted the numbers, then for each first number `a` looked in the rest for a
+`b` and `c` that complete it. Each time it found one, it removed repeats like
+this:
+
+```python
+if [a, b, c] not in triplets:        # triplets is a list
+    triplets.append([a, b, c])
+```
+
+Every new triplet is compared with all the ones found so far. With many
+repeated values, the same triplet is found again and again, and each time the
+whole list is read. Making `triplets` a set is enough, since adding a triplet
+that is already there does nothing:
+
+```python
+triplets = set()                     # instead of triplets = []
+
+# in the loop, instead of the not in check:
+triplets.add((a, b, c))
+```
+
+The triplet becomes a tuple because a list can't go in a set, and the function
+returns `[list(t) for t in triplets]` at the end.
+
+<FixChart id="p15" xLabel="numbers in the input (a third zeros)" />
+
+With 3,000 numbers, the problem's limit, my version takes 38 s and the set
+version 0.38 s. Both lines climb because the loop itself is O(n²). The gap
+between them is only the `not in`.
+
+## Copies you don't see
+
+<CostChart
+  series={[
+    { id: 'slice', cost: 'slow', tag: 'O(n)', dashed: true },
+    { id: 'pop0', cost: 'slow', tag: 'O(n)' },
+    { id: 'popleft', cost: 'fast', tag: 'O(1)' },
+    { id: 'pop_end', cost: 'fast', tag: 'O(1)', dashed: true },
+  ]}
+  caption="Time for one call, on a list (or deque) of n items."
+/>
+
+A Python list is one block of memory. The end is cheap: `pop()` and `append()`
+touch one slot. `pop(0)` shifts every other item one place left, about 160 µs
+per call at a million items, against 30 ns for `deque.popleft()`.
+
+On a small list it does not matter. At 100 items `pop(0)` costs 46 ns, close
+to `popleft()`. The gap only shows past a few thousand items.
+
+A slice is a new list, so `lst[:-1]` copies everything but one item: 2.6 ms
+at a million.
+
+[Evaluate Reverse Polish Notation](https://leetcode.com/problems/evaluate-reverse-polish-notation/)
+works on a stack: a number goes on top, and an operator takes the top two
+numbers and puts the result back. A version I wrote removed the two numbers
+with a slice:
+
+```python
+result = calc(stack[-2], op, stack[-1])   # e.g. 3 + 4
+stack = stack[:-2]                        # a new list without the last two
+stack.append(result)
+```
+
+`pop()` takes them from the end and copies nothing:
+
+```python
+b = stack.pop()
+a = stack.pop()
+stack.append(calc(a, op, b))
+```
+
+<FixChart id="p150" xLabel="tokens (all numbers first, then all operators)" />
+
+At the limit of 10,000 tokens this is 14 ms against 1.5 ms, and only because I
+built the worst case on purpose: all the numbers first, so the stack is as
+deep as it gets. A normal expression keeps the stack short and the slice has
+little to copy.
+
+A slice hurt more in
+[Single Element in a Sorted Array](https://leetcode.com/problems/single-element-in-a-sorted-array/).
+My first version was a binary search that recursed on `nums[:m + 1]` and
+`nums[m:]`. Each step copies half of what is left, so the copies add up to
+O(n) and the O(log n) of the binary search is gone. Moving two indexes `lo`
+and `hi` instead of slicing keeps it O(log n).
+
+## Rebuilding at every step
+
+[Permutation in String](https://leetcode.com/problems/permutation-in-string/)
+asks if some reordering of `word` appears in `text`. That is the same as a
+window of `text`, as long as `word`, with the same letter counts. A version I
+wrote built a new `Counter` of the whole window at every step:
+
+```python
+need = Counter(word)
+k = len(word)
+for end in range(k, len(text) + 1):
+    window = Counter(text[end - k:end])   # counts the whole window again
+    if window == need:
+        return True
+return False
+```
+
+The slice copies the window and `Counter` counts it again, so each step costs
+`k` and the loop is O(n · k). Between two steps the window only changes by one
+letter on each side, so the fix updates the counts:
+
+```python
+need = Counter(word)
+k = len(word)
+window = Counter(text[:k])                # count the first window once
+if window == need:
+    return True
+for i in range(k, len(text)):
+    window[text[i]] += 1                  # the letter that comes in
+    window[text[i - k]] -= 1              # the letter that goes out
+    if window == need:
+        return True
+return False
+```
+
+<FixChart id="p567" xLabel="letters in text (word is half as long)" beforeTag="O(n · k)" afterTag="O(n)" />
+
+At the limit, 10,000 letters, my version takes half a second and the fix 4 ms.
+
+The same thing happened in
+[Insert Delete GetRandom O(1)](https://leetcode.com/problems/insert-delete-getrandom-o1/), where
+`getRandom` must be O(1). My first version kept the values in a set and did
+`random.choice(list(self.set))`, which builds a new list of every value on
+each call. The fix keeps the values in a list for `random.choice`, plus a
+dict from each value to its index. To remove a value, the last value moves
+into its slot and the end is popped, so every operation stays O(1).
+
+## A loop over the wrong thing
+
+A version I wrote for
+[Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/)
+had the right idea: put the numbers in a set, and only count a run from `x`
+when `x - 1` is not in the set. But it collected those starts from the input,
+into a list:
+
+```python
+start = []
+for num in nums:
+    if (num - 1) not in num_set:
+        start.append(num)
+```
+
+If the input has a long run and then the same start value many times, every
+copy is a start, and each one walks the whole run again. Keeping the starts in
+a set walks each run once:
+
+```python
+start = set()
+for num in nums:
+    if (num - 1) not in nums_set:
+        start.add(num)
+```
+
+<FixChart
+  id="p128"
+  xLabel="numbers in nums (half a run, half zeros)"
+  beforeTag="O(n²)"
+  afterTag="O(n)"
+/>
+
+With 100,000 numbers, the limit, my version ran for 2 minutes. The fix takes
+7 ms.
+
+## Where the usual rule is wrong
+
+### `s += c` is not always a copy
+
+<CostChart
+  unit="item"
+  series={[
+    { id: 'str_plus', cost: 'fast', tag: 'O(1) each' },
+    { id: 'str_join', cost: 'fast', tag: 'O(1) each', dashed: true },
+  ]}
+  caption="Time per character to build a string of n characters, one character at a time."
+/>
+
+The usual rule: strings never change, so `s += c` copies the whole string
+each time and a loop of them is O(n²). Collect the parts in a list and
+`"".join()` them once.
+
+In CPython, building a string with `+=` stays linear: 30 to 50 ns per
+character at every size. When `s` is a local variable and nothing else points
+at it, CPython grows the string in place instead of copying it. `s = s + c`
+gets the same treatment.
+
+The trick goes away easily. With a second name on the string (`t = s` in the
+loop), with a global, or with an attribute like `self.s += c`, each `+=`
+really copies, and at 100,000 characters it is 45 to 70 times slower per
+character. PEP 8 also says not to count on it, since other Pythons don't
+have it.
+
+`join` is still about twice as fast and depends on none of this, so I keep
+using it.
+
+### `sorted()` on sorted data is linear
+
+<CostChart
+  unit="item"
+  series={[
+    { id: 'sort_shuffled', cost: 'mid', tag: 'O(n log n)', label: 'shuffled' },
+    { id: 'sort_sorted', cost: 'fast', tag: 'O(n)', label: 'already sorted' },
+  ]}
+  caption="Time per item to sort a list of n integers."
+/>
+
+Python's sort first looks for runs that are already in order. Sorted input is
+one long run, checked once: about 4 ns per item, flat. Shuffled input pays the
+full O(n log n), about 180 ns per item at a million, 40 times more. Data that
+arrives almost in order, like log lines by timestamp, is cheap to sort.
+
+### `sum([...])` is faster than `sum(...)`
+
+In [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/)
+I summed the hours with a list comprehension. When I went back over it, I
+noted that the brackets were not needed: without them, `sum` gets the values
+one at a time instead of a whole list built first.
+
+```python
+sum([i * i for i in range(n)])   # builds a list of n values first
+sum(i * i for i in range(n))     # a generator, one value at a time
+```
+
+The version without brackets uses less memory, but it is slower:
+
+<CostChart
+  unit="item"
+  series={[
+    { id: 'sum_list', cost: 'fast', tag: 'O(n)', label: 'sum([...])' },
+    { id: 'sum_gen', cost: 'mid', tag: 'O(n)', label: 'sum(...)' },
+  ]}
+  caption="Time per item to sum i * i for i in range(n)."
+/>
+
+At a million items the list takes 41 ns per item and the generator 52 ns.
+
+Resuming the generator for each value costs more than filling a list. So the
+generator is the choice when memory matters, and the list when speed does.
+
+## What I look for now
+
+When a solution is too slow and the idea seems right, I go through the loop
+line by line and ask what each line does with the whole input: does it read
+it, copy it, or build it again? In the problems above, the fixes were small.
+A set for lookups, `pop()` instead of a slice, counts updated as the window
+moves, a loop over the distinct values.
+
+The last three sections remind me to time things when it matters. `s += c`,
+`sorted()` and `sum()` all behaved differently from what I expected, and I
+only found out by measuring.

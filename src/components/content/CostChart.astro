@@ -1,0 +1,395 @@
+---
+// A log-log chart of measured costs from src/data/python-costs.json.
+// On log-log axes the slope is the complexity: a flat line is O(1), a line that
+// climbs one step for each step right is O(n), two steps is O(n²).
+import data from '../../data/python-costs.json';
+import { formatN, formatNs } from '../../lib/cost-format';
+
+type Cost = 'fast' | 'mid' | 'slow';
+
+interface SeriesProp {
+  id: string;
+  cost: Cost;
+  /** Short complexity tag shown after the label, like "O(n)". */
+  tag?: string;
+  /** Overrides the label stored with the measurements. */
+  label?: string;
+  dashed?: boolean;
+}
+
+interface Source {
+  sizes: number[];
+  series: Record<string, { label: string; points: number[][] }>;
+}
+
+interface Props {
+  series: SeriesProp[];
+  /** The measurements to plot. Defaults to src/data/python-costs.json. */
+  source?: Source;
+  xLabel?: string;
+  /** "call": time for one call. "item": time per item of a whole job. */
+  unit?: 'call' | 'item';
+  caption?: string;
+}
+
+const { series, source = data as Source, xLabel = 'number of items (n)', unit = 'call', caption } = Astro.props as Props;
+
+const measured = source.series;
+const sizes = source.sizes;
+
+const resolved = series.map((s) => {
+  const entry = measured[s.id];
+  if (!entry) throw new Error(`CostChart: no measurements for "${s.id}"`);
+  return { ...s, label: s.label ?? entry.label, points: entry.points as [number, number][] };
+});
+
+const allY = resolved.flatMap((s) => s.points.map(([, y]) => y));
+// The axis starts on a power of ten and stops a little above the highest
+// point, so the top tick is a round number like "100 s", not "17 min".
+const yMinExp = Math.floor(Math.log10(Math.min(...allY)));
+const yMaxExp = Math.max(yMinExp + 1, Math.log10(Math.max(...allY)) + 0.2);
+const xMinExp = Math.log10(sizes[0]);
+const xMaxExp = Math.log10(sizes[sizes.length - 1]);
+const yTicks = Array.from({ length: Math.floor(yMaxExp) - yMinExp + 1 }, (_, i) => 10 ** (yMinExp + i));
+
+const colorOf: Record<Cost, string> = {
+  fast: 'var(--color-cost-fast)',
+  mid: 'var(--color-cost-mid)',
+  slow: 'var(--color-cost-slow)',
+};
+
+// Two drawings of the same data. Wide screens get labels in a right gutter,
+// next to each line. Phones get a narrower drawing with bigger text and a
+// legend under it, since gutter labels would shrink to an unreadable size.
+const layouts = [
+  { key: 'wide', width: 640, height: 290, marginLeft: 54, marginRight: 190, gutter: true },
+  { key: 'narrow', width: 360, height: 250, marginLeft: 46, marginRight: 10, gutter: false },
+].map((l) => {
+  const marginTop = 12;
+  const marginBottom = 40;
+  const plotW = l.width - l.marginLeft - l.marginRight;
+  const plotH = l.height - marginTop - marginBottom;
+  const sx = (x: number) => l.marginLeft + ((Math.log10(x) - xMinExp) / (xMaxExp - xMinExp)) * plotW;
+  const sy = (y: number) => marginTop + (1 - (Math.log10(y) - yMinExp) / (yMaxExp - yMinExp)) * plotH;
+
+  // Gutter labels sit level with each line's last point, pushed apart so they
+  // never overlap.
+  const labelGap = 15;
+  const labels = resolved
+    .map((s, i) => {
+      const [lx, ly] = s.points[s.points.length - 1];
+      return { i, anchorX: sx(lx), anchorY: sy(ly), y: sy(ly) };
+    })
+    .sort((a, b) => a.y - b.y);
+  for (let k = 1; k < labels.length; k++) {
+    labels[k].y = Math.max(labels[k].y, labels[k - 1].y + labelGap);
+  }
+  const overflow = labels.length ? labels[labels.length - 1].y - (marginTop + plotH) : 0;
+  if (overflow > 0) {
+    for (let k = labels.length - 1; k >= 0; k--) {
+      labels[k].y -= overflow;
+      if (k > 0) labels[k - 1].y = Math.min(labels[k - 1].y, labels[k].y - labelGap);
+    }
+  }
+
+  return {
+    ...l,
+    marginTop,
+    plotW,
+    plotH,
+    sx,
+    sy,
+    labelOf: new Map(labels.map((lab) => [lab.i, lab])),
+    paths: resolved.map((s) => s.points.map(([x, y], k) => `${k ? 'L' : 'M'}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(' ')),
+  };
+});
+
+const yAxisLabel = unit === 'item' ? 'time per item' : 'time per call';
+const ariaLabel = `${yAxisLabel} against the number of items, log scales: ${resolved.map((s) => s.label).join(', ')}`;
+---
+
+<figure class="not-prose cost-chart">
+  {
+    layouts.map((l) => (
+      <svg
+        viewBox={`0 0 ${l.width} ${l.height}`}
+        class={`chart-${l.key}`}
+        role="img"
+        aria-label={ariaLabel}
+      >
+        {yTicks.map((t) => (
+          <g>
+            <line x1={l.marginLeft} y1={l.sy(t)} x2={l.marginLeft + l.plotW} y2={l.sy(t)} class="grid" />
+            <text x={l.marginLeft - 8} y={l.sy(t)} class="tick tick-y">
+              {formatNs(t)}
+            </text>
+          </g>
+        ))}
+        {sizes.map((n) => (
+          <g>
+            <line x1={l.sx(n)} y1={l.marginTop} x2={l.sx(n)} y2={l.marginTop + l.plotH} class="grid" />
+            <text x={l.sx(n)} y={l.marginTop + l.plotH + 16} class="tick tick-x">
+              {formatN(n)}
+            </text>
+          </g>
+        ))}
+        <text x={l.marginLeft + l.plotW / 2} y={l.height - 4} class="axis-label">
+          {xLabel}
+        </text>
+
+        {resolved.map((s, i) => {
+          const label = l.labelOf.get(i)!;
+          return (
+            <g class="series" style={`--c: ${colorOf[s.cost]}`} tabindex={l.gutter ? '0' : undefined}>
+              <path d={l.paths[i]} class:list={['line', { dashed: s.dashed }]} />
+              {s.points.map(([x, y]) => (
+                <circle cx={l.sx(x)} cy={l.sy(y)} r="3.2" class="dot">
+                  <title>{`${s.label}, n = ${x.toLocaleString('en-US')}: ${formatNs(y)}`}</title>
+                </circle>
+              ))}
+              {l.gutter && (
+                <>
+                  <line
+                    x1={label.anchorX + 5}
+                    y1={label.anchorY}
+                    x2={l.marginLeft + l.plotW + 6}
+                    y2={label.y}
+                    class="leader"
+                  />
+                  <text x={l.marginLeft + l.plotW + 10} y={label.y} class="series-label">
+                    <tspan class="series-name">{s.label}</tspan>
+                    {s.tag && (
+                      <tspan class="series-tag" dx="6">
+                        {s.tag}
+                      </tspan>
+                    )}
+                  </text>
+                </>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    ))
+  }
+  <ul class="legend">
+    {
+      resolved.map((s) => (
+        <li style={`--c: ${colorOf[s.cost]}`}>
+          <span class:list={['swatch', { dashed: s.dashed }]} aria-hidden="true" />
+          <code>{s.label}</code>
+          {s.tag && <span class="legend-tag">{s.tag}</span>}
+        </li>
+      ))
+    }
+  </ul>
+  {caption && <figcaption>{caption}</figcaption>}
+  <details class="numbers">
+    <summary>Show the numbers</summary>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">n</th>
+            {resolved.map((s) => <th scope="col">{s.label}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {
+            sizes.map((n) => (
+              <tr>
+                <th scope="row">{n.toLocaleString('en-US')}</th>
+                {resolved.map((s) => {
+                  const p = s.points.find(([x]) => x === n);
+                  return <td>{p ? formatNs(p[1]) : 'not run'}</td>;
+                })}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>
+
+<style>
+  .cost-chart {
+    margin: 1.75rem 0;
+  }
+
+  svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .grid {
+    stroke: var(--color-border);
+    stroke-width: 0.6;
+  }
+
+  .tick {
+    fill: var(--color-fg-muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+
+  .tick-y {
+    text-anchor: end;
+    dominant-baseline: middle;
+  }
+
+  .tick-x {
+    text-anchor: middle;
+  }
+
+  .axis-label {
+    fill: var(--color-fg-muted);
+    font-size: 11px;
+    text-anchor: middle;
+  }
+
+  .series {
+    outline: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .line {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 2.25;
+    stroke-linejoin: round;
+  }
+
+  .line.dashed {
+    stroke-dasharray: 6 4;
+  }
+
+  .dot {
+    fill: var(--color-bg);
+    stroke: var(--c);
+    stroke-width: 2;
+  }
+
+  .leader {
+    stroke: var(--c);
+    stroke-width: 0.75;
+    opacity: 0.5;
+  }
+
+  .series-label {
+    font-size: 11.5px;
+    dominant-baseline: middle;
+  }
+
+  .series-name {
+    fill: var(--color-fg);
+    font-family: var(--font-mono);
+  }
+
+  .series-tag {
+    fill: var(--c);
+    font-weight: 700;
+  }
+
+  /* Pointing at one line fades the others. */
+  svg:has(.series:hover) .series:not(:hover),
+  svg:has(.series:focus-visible) .series:not(:focus-visible) {
+    opacity: 0.2;
+  }
+
+  figcaption {
+    margin-top: 0.4rem;
+    font-size: 0.8125rem;
+    color: var(--color-fg-muted);
+  }
+
+  .numbers {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-fg-muted);
+  }
+
+  .numbers summary {
+    cursor: pointer;
+    width: fit-content;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: 0.5rem;
+  }
+
+  table {
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  th,
+  td {
+    padding: 0.3rem 0.7rem;
+    border-bottom: 1px solid var(--color-border);
+    text-align: right;
+    color: var(--color-fg);
+  }
+
+  thead th {
+    font-weight: 600;
+    color: var(--color-fg-muted);
+  }
+
+  .chart-narrow,
+  .legend {
+    display: none;
+  }
+
+  /* Phones: the compact drawing, with the legend under it. */
+  @media (max-width: 560px) {
+    .chart-wide {
+      display: none;
+    }
+
+    .chart-narrow {
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      margin: 0.6rem 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 0.8125rem;
+    }
+
+    .legend li {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .legend code {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--color-fg);
+    }
+
+    .swatch {
+      width: 1.2rem;
+      height: 0;
+      border-top: 2.5px solid var(--c);
+    }
+
+    .swatch.dashed {
+      border-top-style: dashed;
+    }
+
+    .legend-tag {
+      font-weight: 700;
+      color: var(--c);
+    }
+  }
+</style>
