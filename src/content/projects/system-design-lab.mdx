@@ -1,0 +1,253 @@
+---
+title: 'System design lab'
+description: 'Interactive pages that explain how big systems are built: you build one, watch it break, and fix it one part at a time. The first chapter grows a photo app from one server to many.'
+tagline: 'Interactive pages where you grow an app, break it and fix it'
+category: 'Interactive explainers'
+active: true
+startDate: 2026-12-22
+technologies: ['TypeScript', 'SVG', 'Astro', 'Vitest', 'Cloudflare Pages']
+technologyNotes:
+  - name: 'TypeScript'
+    context: 'Everything that moves, with no framework in the browser. The numbers live in files that never touch the page.'
+  - name: 'SVG'
+    context: 'Every machine, wire and request is a drawn shape that can also be a button, so the picture is the interface.'
+  - name: 'Astro'
+    context: 'Builds the pages as static files. There is no server to run.'
+  - name: 'Vitest'
+    context: '75 tests on the numbers, the decisions and the practice answers. They need no browser.'
+  - name: 'Cloudflare Pages'
+    context: 'Builds and publishes every push to main, with a preview address for each pull request.'
+websiteUrl: 'https://lab.kaseovo.com'
+highlights:
+  - headline: '10 problems, 10 fixes'
+    detail: 'One server grows into a sharded app with a second data center. Each new part answers a problem you just saw.'
+    href: 'https://lab.kaseovo.com/scale/'
+  - headline: '19 of 22 values sourced'
+    detail: 'How much a server, cache or database can handle, with a link to the published source. The other three say where they come from.'
+    href: 'https://lab.kaseovo.com/scale/design/#know'
+  - headline: '75 tests, no browser needed'
+    detail: 'The numbers are kept apart from the drawings, so the sums and the practice answers are tested on their own.'
+  - headline: 'No diagram library'
+    detail: 'Plain TypeScript and SVG. The scripts of the chapter page are 47 KB compressed.'
+cover:
+  src: '/images/projects/system-design-lab/cover.webp'
+  alt: 'The load balancer step of the System design lab: requests travel from the users through a load balancer to three app servers and a database'
+order: 35
+---
+
+import Callout from '../../components/content/Callout.astro';
+import PhaseLedger from '../../components/content/PhaseLedger.astro';
+import Phase from '../../components/content/Phase.astro';
+import TechStack from '../../components/content/TechStack.astro';
+import Screenshot from '../../components/content/Screenshot.astro';
+import DecisionTable from '../../components/content/DecisionTable.astro';
+import ObjectDiagram from '../../components/content/ObjectDiagram.astro';
+
+## Overview
+
+The System design lab explains how big apps are built by letting you build one.
+The first
+chapter starts with a photo app on a single server. More people come, something
+breaks, and you add the part that fixes it. A second page then asks you to
+design an app yourself.
+
+<Screenshot
+  src="/images/projects/system-design-lab/demo.webp"
+  alt="The only app server is off and every request is turned away. A second server is added but gets no requests until a load balancer is added. Server 1 comes back, a third server joins, and all three are 39% busy."
+  caption="The load balancer step. A second server changes nothing until something sends requests to it."
+/>
+
+The topics follow Alex Xu's system design book. The words, the drawings and the
+examples are original. It is live at [lab.kaseovo.com](https://lab.kaseovo.com).
+
+## Problem
+
+- **A finished diagram hides the reasons.** Ten boxes and their arrows don't
+  tell you which box came first, or what went wrong without it.
+- **Load is hard to picture.** "The database is at 96%" means more when you
+  can see the requests waiting in front of it.
+- **Too much movement is as bad as none.** With hundreds of dots on the
+  screen, nobody can follow the one that matters.
+- **Numbers get repeated without a source.** Everyone says a database handles
+  "a few thousand writes per second". It is harder to find who measured it.
+
+## Approach
+
+I built it with Claude Code, one step at a time. Each step started as a short
+proposal: the problem, then the fix. Only then did it become a page I could
+click through. I tried every step as a reader would, and many went back
+because they were too fast, too crowded, or true but confusing.
+
+The rule every page follows: **show the problem before the fix.** You see the
+requests fail, then you click on the machine itself, and the picture changes
+into the new design. Nothing jumps to a new place, so you can follow what
+became what.
+
+## What I built
+
+<PhaseLedger>
+
+<Phase
+  id="growing-app"
+  title="An app that grows"
+  status="done"
+  goal="Explain why each part of a big system exists, by letting the reader run into the problem it solves."
+  outcome="One server becomes a sharded app in 10 steps, and every new part answers a problem you just saw."
+>
+
+| Step | What goes wrong | What you add |
+| --- | --- | --- |
+| 1 | More users than the machine can serve | A bigger machine |
+| 2 | The biggest machine is full | A separate database |
+| 3 | One server stops, and the app is down | A load balancer and more servers |
+| 4 | A server stops, and its users are logged out | A shared place for logins, and autoscaling |
+| 5 | The only database stops | Followers, ready to take over |
+| 6 | One photo gets very popular | A cache |
+| 7 | Photos are slow far from Paris | A CDN |
+| 8 | The whole data center loses power | A second data center |
+| 9 | Everyone posts on New Year's Eve | A queue and workers |
+| 10 | One leader cannot save all the changes | Shards |
+
+<DecisionTable
+  decisions={[
+    {
+      label: 'What can be clicked',
+      chose: 'Only the next right choice',
+      insteadOf: 'Every option, with wrong turns',
+      why: 'The first version let you pick any machine size, and some choices led nowhere. A clear path keeps the attention on the reason.',
+    },
+    {
+      label: 'Following a request',
+      chose: "One person, Ana, whose requests start when you click",
+      insteadOf: 'Pointing at one dot among many',
+      why: 'Her requests have their own colour and a slower pace, so you can see where they go.',
+    },
+  ]}
+/>
+
+</Phase>
+
+<Phase
+  id="design-it-yourself"
+  title="Design it yourself"
+  status="done"
+  goal="Turn the story into practice: which questions to ask, what the answers change, and which parts an app does not need."
+  outcome="Nine questions, a live estimate and three apps to design, whose answers are tested against each other."
+>
+
+Each answer adds or removes parts of the picture, and pointing at an answer
+shows the change before you choose it. The estimate goes from people to
+requests, storage and machines, one line at a time.
+
+<Screenshot
+  src="/images/projects/system-design-lab/estimate.webp"
+  alt="The estimate for 100 million people a day: 150,000 photos opened per second at the peak, 9.1 PB of photos in five years, and a picture showing 38 app servers, 2 caches, 5 shards and 34 workers."
+  caption="From people to machines. Each line uses the one above it."
+/>
+
+Then you choose the parts for a team tool, a photo app and a concert ticket
+sale, and compare with a possible answer. The team tool needs almost nothing,
+which is part of the lesson.
+
+<Screenshot
+  src="/images/projects/system-design-lab/try.webp"
+  alt="A design for the ticket sale compared with a possible answer: followers are missing, shards are not needed, and each part has its reason on the right."
+  caption="The ticket sale: a big crowd, but only about 170 sales a second, so one leader is enough."
+/>
+
+</Phase>
+
+<Phase
+  id="numbers-with-sources"
+  title="Numbers with sources"
+  status="done"
+  goal="Give careful values for how much one machine can handle, and let the reader check them."
+  outcome="19 of the 22 capacity values link to a published source, and the other three say where they come from."
+>
+
+Click a part to see how much one can handle, what to watch, when to act, and
+which technologies exist.
+
+<Screenshot
+  src="/images/projects/system-design-lab/know.webp"
+  alt="The card of the cache: 100,000 requests per second on one machine, 25 to 100 GB of memory, what to watch, when to act, and when to pick Redis, Valkey or Memcached."
+  caption="The value is lower than the published one on purpose, and the source is one click away."
+/>
+
+The values are on the careful side, because a vendor's own test is a best case.
+NGINX measured about 360,000 small encrypted requests a second on 8 cores; the
+estimate uses 100,000.
+
+<Callout variant="lesson" title="Sources move">
+  Checking every link paid off twice. One NGINX guide had disappeared, so its
+  value now comes from another test by NGINX. And Amazon S3's documented read
+  limit was double the one in my own notes.
+</Callout>
+
+</Phase>
+
+<Phase
+  id="numbers-apart-from-drawings"
+  title="Numbers apart from drawings"
+  status="done"
+  goal="Keep an animated page easy to change and to trust, without a framework or a diagram library."
+  outcome="The numbers never touch the page, so 75 tests check them without opening a browser."
+>
+
+<ObjectDiagram
+  arrowLabel="used by"
+  nodes={[
+    {
+      name: 'model.ts',
+      fields: [
+        { name: 'numbers and decisions', detail: 'users per core, requests turned away, which parts an answer calls for' },
+        { name: 'model.test.ts', detail: 'checks the sums, and that the questions, the estimate and the practice answers agree' },
+      ],
+    },
+    {
+      name: 'scene.ts',
+      fields: [
+        { name: 'draws and animates', detail: 'machines, wires, requests and clicks, with a few shared shapes from kit/' },
+        { name: 'words', detail: 'the sentences are kept in files of their own' },
+      ],
+    },
+    {
+      name: 'The page',
+      fields: [{ name: 'static HTML', detail: 'loads the scene, and nothing else runs' }],
+    },
+  ]}
+/>
+
+<DecisionTable
+  decisions={[
+    {
+      label: 'Drawing',
+      chose: 'SVG and plain TypeScript',
+      insteadOf: 'A diagram or animation library',
+      why: 'The transition from one design to the next is the explanation, so I needed control over every movement. SVG shapes can also be buttons, for the mouse and the keyboard.',
+    },
+    {
+      label: 'Pages',
+      chose: 'Static files built by Astro',
+      insteadOf: 'A single-page app',
+      why: 'Two pages with no accounts and no data to save. There is no server to run or to pay for.',
+    },
+  ]}
+/>
+
+</Phase>
+
+</PhaseLedger>
+
+## Tech stack
+
+<TechStack notes={frontmatter.technologyNotes} />
+
+## Future improvements
+
+- **More chapters.** The first one covers growth. Other classic designs can
+  reuse the same parts.
+- **Browser tests in the project.** I checked the pages in Chromium, Firefox
+  and WebKit with scripts that are not part of the repository yet.
+- **Phones.** Everything works on a small screen, but you have to swipe the
+  picture sideways to see all of it.
