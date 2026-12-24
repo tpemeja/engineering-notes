@@ -21,6 +21,7 @@ export const PROJECT_CATEGORIES = [
   'Voice AI',
   'FastAPI & OpenAPI tooling',
   'Reinforcement learning experiments',
+  'Interactive explainers',
 ] as const;
 
 export const PHASE_STATUSES = ['planned', 'in-progress', 'done'] as const;
