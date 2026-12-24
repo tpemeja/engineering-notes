@@ -20,28 +20,41 @@ const { src, poster, width, height, alt, caption } = Astro.props;
       height={height}
       aria-label={alt}
       preload="none"
-      controls
       loop
       muted
       playsinline
+      disablepictureinpicture
       data-demo-video></video>
   </div>
   {caption && <figcaption>{caption}</figcaption>}
 </figure>
 
 <script>
-  // Plays only while on screen. Visitors who ask for less motion, or who
-  // paused it themselves, start it with the controls.
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const pausedHere = new WeakSet<Element>();
+  // Looks and behaves like a GIF: it loops with no player buttons, and only
+  // while on screen. A click, Space or Enter pauses it. The buttons come back
+  // when it cannot start by itself: less motion asked for, or autoplay refused.
+  const videos = document.querySelectorAll<HTMLVideoElement>('[data-demo-video]');
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    videos.forEach((video) => (video.controls = true));
+  } else {
+    const pausedHere = new WeakSet<HTMLVideoElement>(videos);
+    const play = (video: HTMLVideoElement) =>
+      video.play().catch((error: DOMException) => {
+        if (error.name === 'NotAllowedError') video.controls = true;
+      });
+    const toggle = (video: HTMLVideoElement) => {
+      if (video.controls) return;
+      if (video.paused) play(video);
+      else video.pause();
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) {
           const video = target as HTMLVideoElement;
-          const untouched = video.played.length === 0;
-          if (isIntersecting && (untouched || pausedHere.has(video))) {
-            pausedHere.delete(video);
-            video.play().catch(() => {});
+          if (isIntersecting && pausedHere.delete(video)) {
+            play(video);
           } else if (!isIntersecting && !video.paused) {
             pausedHere.add(video);
             video.pause();
@@ -50,7 +63,17 @@ const { src, poster, width, height, alt, caption } = Astro.props;
       },
       { threshold: 0.25 },
     );
-    document.querySelectorAll('[data-demo-video]').forEach((video) => observer.observe(video));
+
+    videos.forEach((video) => {
+      video.tabIndex = 0;
+      video.addEventListener('click', () => toggle(video));
+      video.addEventListener('keydown', (event) => {
+        if (video.controls || (event.key !== ' ' && event.key !== 'Enter')) return;
+        event.preventDefault();
+        toggle(video);
+      });
+      observer.observe(video);
+    });
   }
 </script>
 
