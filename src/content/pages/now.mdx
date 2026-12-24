@@ -1,7 +1,7 @@
 ---
 title: 'Now'
 description: "What I'm focused on right now."
-updatedDate: 2026-12-06
+updatedDate: 2026-12-24
 ---
 
 import NowCards from '../../components/content/NowCards.astro';
@@ -12,16 +12,17 @@ import NowCards from '../../components/content/NowCards.astro';
   cards={[
     {
       featured: true,
-      title: 'Wrapping up Kataribe',
-      status: 'Archived Nov 10',
-      tone: 'muted',
-      image: '/images/projects/kataribe/start-page.webp',
-      imageAlt: 'The Kataribe start page, where judges tried it on their own life',
+      title: 'Building the System design lab',
+      href: '/projects/system-design-lab/',
+      status: 'In progress',
+      tone: 'accent',
+      image: '/images/projects/system-design-lab/cover.webp',
+      imageAlt: 'The load balancer step of the lab, with requests going through a load balancer to three app servers',
       summary:
-        'Kataribe did not make the top 50 of the AI Builder Cup. The service is shut down, and the site stays up for cents a month as a static archive, with the demo video and the family page it wrote.',
+        'Interactive pages that explain how big systems are built: you build one, watch it break, and fix it one part at a time. The first chapter is online, and more will follow.',
       links: [
-        { label: 'What I built', href: '/projects/kataribe/' },
-        { label: 'See the archive', href: 'https://kataribe.kaseovo.com' },
+        { label: 'Try the lab', href: 'https://lab.kaseovo.com' },
+        { label: 'How I built it', href: '/projects/system-design-lab/' },
       ],
     },
     {
