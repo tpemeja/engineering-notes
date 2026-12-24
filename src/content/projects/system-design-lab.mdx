@@ -40,6 +40,7 @@ import PhaseLedger from '../../components/content/PhaseLedger.astro';
 import Phase from '../../components/content/Phase.astro';
 import TechStack from '../../components/content/TechStack.astro';
 import Screenshot from '../../components/content/Screenshot.astro';
+import DemoVideo from '../../components/content/DemoVideo.astro';
 import DecisionTable from '../../components/content/DecisionTable.astro';
 import ObjectDiagram from '../../components/content/ObjectDiagram.astro';
 
@@ -51,8 +52,11 @@ chapter starts with a photo app on a single server. More people come, something
 breaks, and you add the part that fixes it. A second page then asks you to
 design an app yourself.
 
-<Screenshot
-  src="/images/projects/system-design-lab/demo.webp"
+<DemoVideo
+  src="/images/projects/system-design-lab/demo.mp4"
+  poster="/images/projects/system-design-lab/demo-poster.webp"
+  width={1890}
+  height={804}
   alt="The only app server is off and every request is turned away. A second server is added but gets no requests until a load balancer is added. Server 1 comes back, a third server joins, and all three are 39% busy."
   caption="The load balancer step. A second server changes nothing until something sends requests to it."
 />
