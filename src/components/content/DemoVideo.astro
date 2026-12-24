@@ -1,0 +1,81 @@
+---
+interface Props {
+  src: string;
+  poster: string;
+  width: number;
+  height: number;
+  alt: string;
+  caption?: string;
+}
+
+const { src, poster, width, height, alt, caption } = Astro.props;
+---
+
+<figure class="not-prose demo-video">
+  <div class="demo-frame">
+    <video
+      src={src}
+      poster={poster}
+      width={width}
+      height={height}
+      aria-label={alt}
+      preload="none"
+      controls
+      loop
+      muted
+      playsinline
+      data-demo-video></video>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+  // Plays only while on screen. Visitors who ask for less motion, or who
+  // paused it themselves, start it with the controls.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const pausedHere = new WeakSet<Element>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          const video = target as HTMLVideoElement;
+          const untouched = video.played.length === 0;
+          if (isIntersecting && (untouched || pausedHere.has(video))) {
+            pausedHere.delete(video);
+            video.play().catch(() => {});
+          } else if (!isIntersecting && !video.paused) {
+            pausedHere.add(video);
+            video.pause();
+          }
+        }
+      },
+      { threshold: 0.25 },
+    );
+    document.querySelectorAll('[data-demo-video]').forEach((video) => observer.observe(video));
+  }
+</script>
+
+<style>
+  .demo-video {
+    margin-block: 1.5rem;
+  }
+
+  .demo-frame {
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background-color: var(--color-bg-subtle);
+  }
+
+  .demo-frame video {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-fg-muted);
+    text-align: center;
+  }
+</style>

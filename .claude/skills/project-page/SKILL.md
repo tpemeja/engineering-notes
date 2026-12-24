@@ -103,6 +103,7 @@ Alongside the visuals, at most one `<Callout>` per phase.
 **The components:**
 
 - `Screenshot`: any UI. A project with an interface should show it in most phases.
+- `DemoVideo`: a short silent recording of something moving, looping while on screen. Record it at 60 frames per second as an MP4, never as an animated WebP or GIF.
 - `BranchDiagram`: one input splitting into paths that rejoin.
 - `ObjectDiagram` / `NetworkDiagram`: a structure, or a model's layers.
 - `DecisionTable`: the choices that shaped the design, with what was rejected and why. The default when a phase is about judgement.
