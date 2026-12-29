@@ -1,6 +1,6 @@
 ---
 title: 'System design lab'
-description: 'Interactive pages that explain how big systems are built: you build one, watch it break, and fix it one part at a time. The first chapter grows a photo app from one server to many.'
+description: 'Interactive pages that explain how big systems are built: you build one, watch it break, and fix it one part at a time. The first chapter grows a photo app from one server to many, and the second shows where the numbers of an estimate come from.'
 tagline: 'Interactive pages where you grow an app, break it and fix it'
 category: 'Interactive explainers'
 active: true
@@ -14,7 +14,7 @@ technologyNotes:
   - name: 'Astro'
     context: 'Builds the pages as static files. There is no server to run.'
   - name: 'Vitest'
-    context: '75 tests on the numbers, the decisions and the practice answers. They need no browser.'
+    context: '98 tests on the numbers, the decisions and the practice answers. They need no browser.'
   - name: 'Cloudflare Pages'
     context: 'Builds and publishes every push to main, with a preview address for each pull request.'
 websiteUrl: 'https://lab.kaseovo.com'
@@ -22,10 +22,10 @@ highlights:
   - headline: '10 problems, 10 fixes'
     detail: 'One server grows into a sharded app with a second data center. Each new part answers a problem you just saw.'
     href: 'https://lab.kaseovo.com/scale/'
-  - headline: '19 of 22 values sourced'
+  - headline: '18 of 21 values sourced'
     detail: 'How much a server, cache or database can handle, with a link to the published source. The other three say where they come from.'
     href: 'https://lab.kaseovo.com/scale/design/#know'
-  - headline: '75 tests, no browser needed'
+  - headline: '98 tests, no browser needed'
     detail: 'The numbers are kept apart from the drawings, so the sums and the practice answers are tested on their own.'
   - headline: 'No diagram library'
     detail: 'Plain TypeScript and SVG. The scripts of the chapter page are 47 KB compressed.'
@@ -49,8 +49,9 @@ import ObjectDiagram from '../../components/content/ObjectDiagram.astro';
 The System design lab explains how big apps are built by letting you build one.
 The first
 chapter starts with a photo app on a single server. More people come, something
-breaks, and you add the part that fixes it. A second page then asks you to
-design an app yourself.
+breaks, and you add the part that fixes it. A practice page then asks you to
+design an app yourself. The second chapter is about quick estimates: will the
+design hold?
 
 <DemoVideo
   src="/images/projects/system-design-lab/demo.mp4"
@@ -162,20 +163,65 @@ which is part of the lesson.
 </Phase>
 
 <Phase
+  id="will-it-hold"
+  title="Will it hold?"
+  status="done"
+  goal="Show where the numbers of a quick estimate come from, so the reader can do one by hand and not only copy the result."
+  outcome="Seven steps turn times, traffic, storage and uptime into things you can see, then you estimate an app by hand."
+>
+
+The second chapter takes numbers that all look alike, and gives each one a
+shape: a clock, a day of traffic, a wall of disks, a calendar.
+
+| Step | What is hard to see | What makes it clear |
+| --- | --- | --- |
+| 1 | 100 ns and 150 ms both look fast | Slow time down: memory takes 1 second, a far server 17 days |
+| 2 | 20 calls to a far server take 3 s | Ask for everything in one trip, or move the database closer |
+| 3 | "5 billion a day" says nothing | Divide by 100,000 seconds, then plan for the busiest hour |
+| 4 | One photo looks free | Fill the disks for five years, with three copies |
+| 5 | "99%" sounds good | Color the days off in a calendar: 3.65 days a year |
+| 6 | Five good parts make a weaker app | A spare for each part, in another building |
+| 7 | A new app, and no calculator | A messaging app, one line at a time |
+
+<Screenshot
+  src="/images/projects/system-design-lab/slow-time.webp"
+  alt="Time slowed down so that one memory read takes 1 second. An SSD disk takes 17 minutes, another server 83 minutes, and a server far away 17 days, with the days counted on a calendar."
+  caption="Slowed down 10 million times. A call to another continent becomes a 17-day wait."
+/>
+
+<Screenshot
+  src="/images/projects/system-design-lab/nines.webp"
+  alt="A year drawn as one square for each day, and one day drawn as one square for each minute. At 99.999%, only about 5 minutes are red. Buttons compare 99%, 99.9%, 99.99% and 99.999%."
+  caption="Each 9 added to the promise divides the time off by 10."
+/>
+
+</Phase>
+
+<Phase
   id="numbers-with-sources"
   title="Numbers with sources"
   status="done"
   goal="Give careful values for how much one machine can handle, and let the reader check them."
-  outcome="19 of the 22 capacity values link to a published source, and the other three say where they come from."
+  outcome="18 of the 21 capacity values link to a published source, and the other three say where they come from."
 >
 
-Click a part to see how much one can handle, what to watch, when to act, and
-which technologies exist.
+Each box shows the one value to remember. A slider sends the same traffic to
+every part, so you see which one is full first. Click a part for its sources,
+what to watch, when to act, and which technologies exist.
 
 <Screenshot
   src="/images/projects/system-design-lab/know.webp"
-  alt="The card of the cache: 100,000 requests per second on one machine, 25 to 100 GB of memory, what to watch, when to act, and when to pick Redis, Valkey or Memcached."
+  alt="50,000 requests a second sent to every part. The cache is half full, but it takes 13 app servers and 10 database leaders. The card of the cache shows its value and its sources."
   caption="The value is lower than the published one on purpose, and the source is one click away."
+/>
+
+A switch changes the boxes from "how many a second" to "how long", and a
+request travels through the picture while its times add up.
+
+<Screenshot
+  src="/images/projects/system-design-lab/how-long.webp"
+  alt="Posting a photo takes about 242 ms. A bar shows that saving the file is 150 ms of it. Resizing takes 1.8 seconds more, after the answer."
+  caption="Posting a photo. Saving the file is the slow part, and nobody waits for the resize."
 />
 
 The values are on the careful side, because a vendor's own test is a best case.
@@ -195,7 +241,7 @@ estimate uses 100,000.
   title="Numbers apart from drawings"
   status="done"
   goal="Keep an animated page easy to change and to trust, without a framework or a diagram library."
-  outcome="The numbers never touch the page, so 75 tests check them without opening a browser."
+  outcome="The numbers never touch the page, so 98 tests check them without opening a browser."
 >
 
 <ObjectDiagram
@@ -234,7 +280,7 @@ estimate uses 100,000.
       label: 'Pages',
       chose: 'Static files built by Astro',
       insteadOf: 'A single-page app',
-      why: 'Two pages with no accounts and no data to save. There is no server to run or to pay for.',
+      why: 'A few pages with no accounts and no data to save. There is no server to run or to pay for.',
     },
   ]}
 />
@@ -249,8 +295,8 @@ estimate uses 100,000.
 
 ## Future improvements
 
-- **More chapters.** The first one covers growth. Other classic designs can
-  reuse the same parts.
+- **More chapters.** The first two cover growth and quick estimates. Other
+  classic designs can reuse the same parts.
 - **Browser tests in the project.** I checked the pages in Chromium, Firefox
   and WebKit with scripts that are not part of the repository yet.
 - **Phones.** Everything works on a small screen, but you have to swipe the
