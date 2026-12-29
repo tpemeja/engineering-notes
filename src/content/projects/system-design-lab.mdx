@@ -14,7 +14,7 @@ technologyNotes:
   - name: 'Astro'
     context: 'Builds the pages as static files. There is no server to run.'
   - name: 'Vitest'
-    context: '98 tests on the numbers, the decisions and the practice answers. They need no browser.'
+    context: '111 tests on the numbers, the decisions and the practice answers. They need no browser.'
   - name: 'Cloudflare Pages'
     context: 'Builds and publishes every push to main, with a preview address for each pull request.'
 websiteUrl: 'https://lab.kaseovo.com'
@@ -25,7 +25,7 @@ highlights:
   - headline: '18 of 21 values sourced'
     detail: 'How much a server, cache or database can handle, with a link to the published source. The other three say where they come from.'
     href: 'https://lab.kaseovo.com/scale/design/#know'
-  - headline: '98 tests, no browser needed'
+  - headline: '111 tests, no browser needed'
     detail: 'The numbers are kept apart from the drawings, so the sums and the practice answers are tested on their own.'
   - headline: 'No diagram library'
     detail: 'Plain TypeScript and SVG. The scripts of the chapter page are 47 KB compressed.'
@@ -50,7 +50,7 @@ The System design lab explains how big apps are built by letting you build one.
 The first
 chapter starts with a photo app on a single server. More people come, something
 breaks, and you add the part that fixes it. A practice page then asks you to
-design an app yourself. The second chapter is about quick estimates: will the
+design an app yourself, and to test a finished design. The second chapter is about quick estimates: will the
 design hold?
 
 <DemoVideo
@@ -163,6 +163,45 @@ which is part of the lesson.
 </Phase>
 
 <Phase
+  id="test-it"
+  title="Test it"
+  status="done"
+  goal="Show how to check a finished design: follow its requests, find the part that must never be wrong, break it, and send it ten times more people."
+  outcome="Two finished designs, each tested in four steps, and the same test leads to a different fix each time."
+>
+
+A design can look right and still fail on the day. The ticket sale and the
+photo app go through the same four steps:
+
+| Step | Ticket sale | Photo app |
+| --- | --- | --- |
+| Name the requests | 190 looks for each seat sold | The images never touch the app servers |
+| Find the deciding part | Two people want the same seat | One post is written in two places |
+| Break it | 19 machines become 27 | 94 machines become 115 |
+| Ten times more people | A waiting room, and the same 27 machines | The disks fill up in 200 days, so the data is cut again |
+
+The deciding part is a mistake that nobody can undo. You watch it happen in
+slow motion, then you change one thing and watch it again.
+
+<Screenshot
+  src="/images/projects/system-design-lab/sold-twice.webp"
+  alt="Ana and Ben both ask if seat B12 is free, both get a yes, and both write their name. Ben's name replaces Ana's in the database, and both of them see: You got it."
+  caption="Asking first and writing later sells the seat twice. The fix is one database command that does both."
+/>
+
+Then you switch off one machine of each part. In the photo app, half of the
+parts hurt people when one machine stops. With spares, only the database
+leaders still do.
+
+<Screenshot
+  src="/images/projects/system-design-lab/break-it.webp"
+  alt="The photo app with one of its five database leaders off. One post in five waits for 1 to 2 minutes, while photos and images still load. A list on the right shows what happens when each of the ten parts stops."
+  caption="One leader out of five is off, so four posts out of five still work."
+/>
+
+</Phase>
+
+<Phase
   id="will-it-hold"
   title="Will it hold?"
   status="done"
@@ -241,7 +280,7 @@ estimate uses 100,000.
   title="Numbers apart from drawings"
   status="done"
   goal="Keep an animated page easy to change and to trust, without a framework or a diagram library."
-  outcome="The numbers never touch the page, so 98 tests check them without opening a browser."
+  outcome="The numbers never touch the page, so 111 tests check them without opening a browser."
 >
 
 <ObjectDiagram
