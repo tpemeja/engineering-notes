@@ -1,6 +1,6 @@
 ---
 title: 'System design lab'
-description: 'Interactive pages that explain how big systems are built: you build one, watch it break, and fix it one part at a time. The first chapter grows a photo app from one server to many, and the second shows where the numbers of an estimate come from.'
+description: 'Interactive pages that explain how big systems are built: you build one, watch it break, and fix it one part at a time. Three chapters so far: scaling from one server to many, back-of-the-envelope estimation, and rate limiting.'
 tagline: 'Interactive pages where you grow an app, break it and fix it'
 category: 'Interactive explainers'
 active: true
@@ -14,7 +14,7 @@ technologyNotes:
   - name: 'Astro'
     context: 'Builds the pages as static files. There is no server to run.'
   - name: 'Vitest'
-    context: '111 tests on the numbers, the decisions and the practice answers. They need no browser.'
+    context: '150 tests on the numbers, the decisions and the practice answers. They need no browser.'
   - name: 'Cloudflare Pages'
     context: 'Builds and publishes every push to main, with a preview address for each pull request.'
 websiteUrl: 'https://lab.kaseovo.com'
@@ -25,10 +25,10 @@ highlights:
   - headline: '18 of 21 values sourced'
     detail: 'How much a server, cache or database can handle, with a link to the published source. The other three say where they come from.'
     href: 'https://lab.kaseovo.com/scale/design/#know'
-  - headline: '111 tests, no browser needed'
+  - headline: '150 tests, no browser needed'
     detail: 'The numbers are kept apart from the drawings, so the sums and the practice answers are tested on their own.'
   - headline: 'No diagram library'
-    detail: 'Plain TypeScript and SVG. The scripts of the chapter page are 47 KB compressed.'
+    detail: 'Plain TypeScript and SVG. The scripts of the heaviest chapter are 47 KB compressed.'
 cover:
   src: '/images/projects/system-design-lab/cover.webp'
   alt: 'The load balancer step of the System design lab: requests travel from the users through a load balancer to three app servers and a database'
@@ -50,8 +50,8 @@ The System design lab explains how big apps are built by letting you build one.
 The first
 chapter starts with a photo app on a single server. More people come, something
 breaks, and you add the part that fixes it. A practice page then asks you to
-design an app yourself, and to test a finished design. The second chapter is about quick estimates: will the
-design hold?
+design an app yourself, and to test a finished design. The next chapters cover
+quick estimates and rate limiters.
 
 <DemoVideo
   src="/images/projects/system-design-lab/demo.mp4"
@@ -94,7 +94,7 @@ became what.
 
 <Phase
   id="growing-app"
-  title="An app that grows"
+  title="Scale from zero to millions"
   status="done"
   goal="Explain why each part of a big system exists, by letting the reader run into the problem it solves."
   outcome="One server becomes a sharded app in 10 steps, and every new part answers a problem you just saw."
@@ -203,7 +203,7 @@ leaders still do.
 
 <Phase
   id="will-it-hold"
-  title="Will it hold?"
+  title="Back-of-the-envelope estimation"
   status="done"
   goal="Show where the numbers of a quick estimate come from, so the reader can do one by hand and not only copy the result."
   outcome="Seven steps turn times, traffic, storage and uptime into things you can see, then you estimate an app by hand."
@@ -232,6 +232,51 @@ shape: a clock, a day of traffic, a wall of disks, a calendar.
   src="/images/projects/system-design-lab/nines.webp"
   alt="A year drawn as one square for each day, and one day drawn as one square for each minute. At 99.999%, only about 5 minutes are red. Buttons compare 99%, 99.9%, 99.99% and 99.999%."
   caption="Each 9 added to the promise divides the time off by 10."
+/>
+
+</Phase>
+
+<Phase
+  id="rate-limiter"
+  title="Rate limiter"
+  status="done"
+  goal="Explain how a site says no to too many requests, which way of counting fits which need, and what happens when the limiter itself fails."
+  outcome="Five ways to count get the same traffic, and each one turns out to be the best for a different need."
+>
+
+One script takes the whole site, so something must say no. Each fix then
+shows a new problem:
+
+| Step | What goes wrong | What fixes it |
+| --- | --- | --- |
+| 1 | One script takes the whole site | A limit for each account, not each address |
+| 2 | 200 requests pass around the change of minute | A window that slides |
+| 3 | Remembering each request takes 8 GB | Two numbers for each account |
+| 4 | A person in a hurry waits almost a minute | A bucket of tokens |
+| 5 | Many people post at once, and photos are lost | A line that empties at a steady pace |
+| 6 | Five ways to count, and no best one | Start from what the app needs |
+| 7 | The app keeps asking after a "no" | Say when to come back, and what is left |
+| 8 | Four servers let four times the limit pass | One count, in a shared cache |
+| 9 | Two requests use the same token | Read and take in one operation |
+| 10 | The cache stops, and so does the site | Each server counts alone for a while |
+| 11 | Everyone comes back in the same second | A random wait for each app |
+
+<Screenshot
+  src="/images/projects/system-design-lab/edge.webp"
+  alt="A line of time with 100 requests just before 1:00 and 100 just after. A window of 60 seconds, dragged over both, turns red and counts 200 requests."
+  caption="The limit is 100 a minute, and each minute respects it. Drag the window, and you find 200 in 60 seconds."
+/>
+
+<Screenshot
+  src="/images/projects/system-design-lab/five-ways.webp"
+  alt="The same 200 requests sent to five ways of counting. The fixed window lets 200 pass, the sliding window log 100, the sliding window counter 101, the token bucket 104, and the leaky bucket 105 with a wait of 50 seconds."
+  caption="The same traffic for all five. The fixed window lets everything pass, and the leaky bucket makes people wait."
+/>
+
+<Screenshot
+  src="/images/projects/system-design-lab/useful-no.webp"
+  alt="An app opens the same 7 pages three times. With only a 429 it gets 14 refusals, with Retry-After 2, and with the number of tokens left none. The last page always opens at 20 seconds."
+  caption="With a better answer, the last page opens at the same moment, without a single refusal."
 />
 
 </Phase>
@@ -280,7 +325,7 @@ estimate uses 100,000.
   title="Numbers apart from drawings"
   status="done"
   goal="Keep an animated page easy to change and to trust, without a framework or a diagram library."
-  outcome="The numbers never touch the page, so 111 tests check them without opening a browser."
+  outcome="The numbers never touch the page, so 150 tests check them without opening a browser."
 >
 
 <ObjectDiagram
@@ -334,8 +379,8 @@ estimate uses 100,000.
 
 ## Future improvements
 
-- **More chapters.** The first two cover growth and quick estimates. Other
-  classic designs can reuse the same parts.
+- **More chapters.** The first ones cover growth, quick estimates and rate
+  limiting. Other classic designs can reuse the same parts.
 - **Browser tests in the project.** I checked the pages in Chromium, Firefox
   and WebKit with scripts that are not part of the repository yet.
 - **Phones.** Everything works on a small screen, but you have to swipe the
